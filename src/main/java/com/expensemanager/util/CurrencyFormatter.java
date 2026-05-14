@@ -8,6 +8,14 @@ import java.util.Locale;
 public class CurrencyFormatter {
     private static final Locale BRAZIL = new Locale("pt", "BR");
     private static final NumberFormat CURRENCY_FORMAT = NumberFormat.getCurrencyInstance(BRAZIL);
+
+    private static String repeat(String str, int count) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            sb.append(str);
+        }
+        return sb.toString();
+    }
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter MONTH_FORMAT = DateTimeFormatter.ofPattern("MMMM/yyyy", BRAZIL);
 
@@ -29,10 +37,10 @@ public class CurrencyFormatter {
     }
 
     public static String formatBar(double value, double max, int width) {
-        if (max == 0) return "░".repeat(width);
+        if (max == 0) return repeat("░", width);
         int filled = (int) Math.round((value / max) * width);
         filled = Math.min(filled, width);
-        return "█".repeat(filled) + "░".repeat(width - filled);
+        return repeat("█", filled) + repeat("░", width - filled);
     }
 
     public static String coloredAmount(double amount, boolean isExpense) {

@@ -1,0 +1,13 @@
+com\expensemanager\model\Expense$RecurrenceType.class
+com\expensemanager\model\Expense.class
+com\expensemanager\util\DataSerializer.class
+com\expensemanager\repository\BudgetRepository.class
+com\expensemanager\model\Income$IncomeCategory.class
+com\expensemanager\model\Income.class
+com\expensemanager\model\Budget.class
+com\expensemanager\ui\GuiUI$2.class
+com\expensemanager\model\Expense$Category.class
+com\expensemanager\ui\GuiUI$1.class
+com\expensemanager\model\Expense$PaymentMethod.class
+com\expensemanager\repository\ExpenseRepository.class
+com\expensemanager\repository\IncomeRepository.class

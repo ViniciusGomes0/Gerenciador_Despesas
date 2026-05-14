@@ -12,6 +12,7 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class ConsoleUI {
     private static final String RESET   = "\u001B[0m";
@@ -37,6 +38,14 @@ public class ConsoleUI {
         this.currentMonth = YearMonth.now();
     }
 
+    private static String repeat(String str, int count) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            sb.append(str);
+        }
+        return sb.toString();
+    }
+
     public void start() {
         printBanner();
         boolean running = true;
@@ -44,15 +53,33 @@ public class ConsoleUI {
             printMainMenu();
             String choice = readLine("Escolha uma opção");
             switch (choice) {
-                case "1" -> showDashboard();
-                case "2" -> manageExpenses();
-                case "3" -> manageIncomes();
-                case "4" -> manageBudgets();
-                case "5" -> showReports();
-                case "6" -> changeMonth();
-                case "7" -> showSettings();
-                case "0" -> running = false;
-                default  -> printError("Opção inválida. Tente novamente.");
+                case "1":
+                    showDashboard();
+                    break;
+                case "2":
+                    manageExpenses();
+                    break;
+                case "3":
+                    manageIncomes();
+                    break;
+                case "4":
+                    manageBudgets();
+                    break;
+                case "5":
+                    showReports();
+                    break;
+                case "6":
+                    changeMonth();
+                    break;
+                case "7":
+                    showSettings();
+                    break;
+                case "0":
+                    running = false;
+                    break;
+                default:
+                    printError("Opção inválida. Tente novamente.");
+                    break;
             }
         }
         printSuccess("\n👋 Até logo! Boas finanças!\n");
@@ -93,7 +120,7 @@ public class ConsoleUI {
         clearScreen();
         printBanner();
         ExpenseService.MonthlySummary summary = service.getMonthlySummary(currentMonth);
-        String sep = "─".repeat(58);
+        String sep = repeat("─", 58);
 
         System.out.println(BOLD + CYAN + "  📊 DASHBOARD — " + monthName(currentMonth) + RESET);
         System.out.println("  " + sep);
@@ -180,14 +207,30 @@ public class ConsoleUI {
             System.out.println("  [0] ← Voltar");
             String choice = readLine("Opção");
             switch (choice) {
-                case "1" -> addExpense();
-                case "2" -> listExpenses();
-                case "3" -> searchExpenses();
-                case "4" -> editExpense();
-                case "5" -> deleteExpense();
-                case "6" -> expensesByCategory();
-                case "0" -> back = true;
-                default  -> printError("Opção inválida.");
+                case "1":
+                    addExpense();
+                    break;
+                case "2":
+                    listExpenses();
+                    break;
+                case "3":
+                    searchExpenses();
+                    break;
+                case "4":
+                    editExpense();
+                    break;
+                case "5":
+                    deleteExpense();
+                    break;
+                case "6":
+                    expensesByCategory();
+                    break;
+                case "0":
+                    back = true;
+                    break;
+                default:
+                    printError("Opção inválida.");
+                    break;
             }
         }
     }
@@ -195,7 +238,7 @@ public class ConsoleUI {
     private void addExpense() {
         System.out.println("\n" + BOLD + "  ➕ NOVA DESPESA" + RESET);
         String description = readLine("  Descrição");
-        if (description.isBlank()) { printError("Descrição não pode ser vazia."); return; }
+        if (description.trim().isEmpty()) { printError("Descrição não pode ser vazia."); return; }
 
         double amount = readDouble("  Valor (R$)");
         if (amount <= 0) { printError("Valor inválido."); return; }
@@ -243,7 +286,7 @@ public class ConsoleUI {
         Optional<Expense> found = all.stream()
                 .filter(e -> e.getId().startsWith(id))
                 .findFirst();
-        if (found.isEmpty()) { printError("Despesa não encontrada."); return; }
+        if (!found.isPresent()) { printError("Despesa não encontrada."); return; }
 
         Expense expense = found.get();
         System.out.println("  Editando: " + expense.getDescription() + " — " + CurrencyFormatter.format(expense.getAmount()));
@@ -251,19 +294,19 @@ public class ConsoleUI {
 
         String desc = readLine("  Nova descrição [" + expense.getDescription() + "]");
         String amtStr = readLine("  Novo valor [" + expense.getAmount() + "]");
-        double amt = amtStr.isBlank() ? expense.getAmount() : parseDouble(amtStr);
+        double amt = amtStr.trim().isEmpty() ? expense.getAmount() : parseDouble(amtStr);
         Expense.Category cat = selectCategoryOptional(expense.getCategory());
         Expense.PaymentMethod method = selectPaymentMethodOptional(expense.getPaymentMethod());
         String notes = readLine("  Notas [" + (expense.getNotes() != null ? expense.getNotes() : "") + "]");
 
         try {
             service.updateExpense(expense.getId(),
-                    desc.isBlank() ? expense.getDescription() : desc,
+                    desc.trim().isEmpty() ? expense.getDescription() : desc,
                     amt,
                     cat,
                     method,
-                    expense.getDate(),
-                    notes.isBlank() ? expense.getNotes() : notes);
+                    null,
+                    notes.trim().isEmpty() ? expense.getNotes() : notes);
             printSuccess("✅ Despesa atualizada com sucesso!");
         } catch (Exception e) {
             printError("Erro: " + e.getMessage());
@@ -275,7 +318,7 @@ public class ConsoleUI {
         String id = readLine("  ID da despesa para excluir");
         List<Expense> all = service.getAllExpenses();
         Optional<Expense> found = all.stream().filter(e -> e.getId().startsWith(id)).findFirst();
-        if (found.isEmpty()) { printError("Despesa não encontrada."); return; }
+        if (!found.isPresent()) { printError("Despesa não encontrada."); return; }
 
         Expense e = found.get();
         System.out.printf("  Confirma exclusão de \"%s\" (%s)? [s/N] ",
@@ -299,7 +342,7 @@ public class ConsoleUI {
         if (idx < 0 || idx >= cats.length) { printError("Inválido."); return; }
         List<Expense> expenses = service.getAllExpenses().stream()
                 .filter(e -> e.getCategory() == cats[idx])
-                .toList();
+                .collect(Collectors.toList());
         System.out.println("\n  Despesas em " + cats[idx].getDisplayName() + ": " + expenses.size());
         if (!expenses.isEmpty()) printExpenseTable(expenses);
         pause();
@@ -307,7 +350,7 @@ public class ConsoleUI {
 
     private void printExpenseTable(List<Expense> expenses) {
         System.out.println("\n  " + BOLD + String.format("%-8s %-28s %-12s %-20s %-12s", "ID", "DESCRIÇÃO", "VALOR", "CATEGORIA", "DATA") + RESET);
-        System.out.println("  " + "─".repeat(82));
+        System.out.println("  " + repeat("─", 82));
         for (Expense e : expenses) {
             System.out.printf("  %s%-8s%s %-28s %s%-12s%s %-20s %-12s%n",
                     CYAN, e.getId().substring(0, 8), RESET,
@@ -317,7 +360,7 @@ public class ConsoleUI {
                     CurrencyFormatter.formatDate(e.getDate()));
         }
         double total = expenses.stream().mapToDouble(Expense::getAmount).sum();
-        System.out.println("  " + "─".repeat(82));
+        System.out.println("  " + repeat("─", 82));
         System.out.printf("  %s%-8s %-28s %-12s%s%n", BOLD, "", "TOTAL:", CurrencyFormatter.format(total), RESET);
     }
 
@@ -333,11 +376,21 @@ public class ConsoleUI {
             System.out.println("  [0] ← Voltar");
             String choice = readLine("Opção");
             switch (choice) {
-                case "1" -> addIncome();
-                case "2" -> listIncomes();
-                case "3" -> deleteIncome();
-                case "0" -> back = true;
-                default  -> printError("Opção inválida.");
+                case "1":
+                    addIncome();
+                    break;
+                case "2":
+                    listIncomes();
+                    break;
+                case "3":
+                    deleteIncome();
+                    break;
+                case "0":
+                    back = true;
+                    break;
+                default:
+                    printError("Opção inválida.");
+                    break;
             }
         }
     }
@@ -369,7 +422,7 @@ public class ConsoleUI {
             System.out.println("  " + YELLOW + "Nenhuma receita neste mês." + RESET);
         } else {
             System.out.println("  " + BOLD + String.format("%-8s %-28s %-12s %-20s %-12s", "ID", "DESCRIÇÃO", "VALOR", "CATEGORIA", "DATA") + RESET);
-            System.out.println("  " + "─".repeat(82));
+            System.out.println("  " + repeat("─", 82));
             for (Income i : incomes) {
                 System.out.printf("  %s%-8s%s %-28s %s%-12s%s %-20s %-12s%n",
                         CYAN, i.getId().substring(0, 8), RESET,
@@ -379,7 +432,7 @@ public class ConsoleUI {
                         CurrencyFormatter.formatDate(i.getDate()));
             }
             double total = incomes.stream().mapToDouble(Income::getAmount).sum();
-            System.out.println("  " + "─".repeat(82));
+            System.out.println("  " + repeat("─", 82));
             System.out.printf("  %s%-8s %-28s %-12s%s%n", BOLD, "", "TOTAL:", CurrencyFormatter.format(total), RESET);
         }
         pause();
@@ -390,7 +443,7 @@ public class ConsoleUI {
         String id = readLine("  ID da receita para excluir");
         List<Income> all = service.getIncomesByMonth(currentMonth);
         Optional<Income> found = all.stream().filter(i -> i.getId().startsWith(id)).findFirst();
-        if (found.isEmpty()) { printError("Receita não encontrada."); return; }
+        if (!found.isPresent()) { printError("Receita não encontrada."); return; }
 
         Income income = found.get();
         System.out.printf("  Confirma exclusão de \"%s\"? [s/N] ", income.getDescription());
@@ -413,11 +466,21 @@ public class ConsoleUI {
             System.out.println("  [0] ← Voltar");
             String choice = readLine("Opção");
             switch (choice) {
-                case "1" -> setBudget();
-                case "2" -> listBudgets();
-                case "3" -> deleteBudget();
-                case "0" -> back = true;
-                default  -> printError("Opção inválida.");
+                case "1":
+                    setBudget();
+                    break;
+                case "2":
+                    listBudgets();
+                    break;
+                case "3":
+                    deleteBudget();
+                    break;
+                case "0":
+                    back = true;
+                    break;
+                default:
+                    printError("Opção inválida.");
+                    break;
             }
         }
     }
@@ -439,7 +502,7 @@ public class ConsoleUI {
             System.out.println("  " + YELLOW + "Nenhum orçamento definido." + RESET);
         } else {
             System.out.println("  " + BOLD + String.format("%-3s %-20s %-12s %-12s %-12s %-8s", "ST", "CATEGORIA", "LIMITE", "GASTO", "RESTANTE", "%") + RESET);
-            System.out.println("  " + "─".repeat(70));
+            System.out.println("  " + repeat("─", 70));
             for (ExpenseService.BudgetStatus bs : statuses.values()) {
                 String color = bs.isOverBudget() ? RED : (bs.getPercentage() >= 80 ? YELLOW : GREEN);
                 System.out.printf("  %-3s %-20s %s%-12s %-12s %-12s %.0f%%%s%n",
@@ -482,12 +545,24 @@ public class ConsoleUI {
             System.out.println("  [0] ← Voltar");
             String choice = readLine("Opção");
             switch (choice) {
-                case "1" -> showMonthlyReport();
-                case "2" -> exportTextReport();
-                case "3" -> exportCSV();
-                case "4" -> showAnnualTrend();
-                case "0" -> back = true;
-                default  -> printError("Opção inválida.");
+                case "1":
+                    showMonthlyReport();
+                    break;
+                case "2":
+                    exportTextReport();
+                    break;
+                case "3":
+                    exportCSV();
+                    break;
+                case "4":
+                    showAnnualTrend();
+                    break;
+                case "0":
+                    back = true;
+                    break;
+                default:
+                    printError("Opção inválida.");
+                    break;
             }
         }
     }
@@ -526,7 +601,7 @@ public class ConsoleUI {
         Map<String, Double> incomes = service.getMonthlyIncomeTrend(year);
 
         System.out.println("\n" + BOLD + "  📈 TENDÊNCIA ANUAL — " + year + RESET);
-        System.out.println("  " + "─".repeat(60));
+        System.out.println("  " + repeat("─", 60));
 
         double maxVal = 0;
         for (double v : expenses.values()) if (v > maxVal) maxVal = v;
@@ -557,7 +632,7 @@ public class ConsoleUI {
     private void changeMonth() {
         System.out.println("  Mês atual: " + monthName(currentMonth));
         String input = readLine("  Novo mês (MM/YYYY) ou Enter para hoje");
-        if (input.isBlank()) {
+        if (input.trim().isEmpty()) {
             currentMonth = YearMonth.now();
         } else {
             try {
@@ -596,7 +671,7 @@ public class ConsoleUI {
         for (int i = 0; i < cats.length; i++)
             System.out.println("    [" + (i + 1) + "] " + cats[i].getDisplayName());
         String input = readLine("  Opção");
-        if (input.isBlank()) return current;
+        if (input.trim().isEmpty()) return current;
         try {
             int idx = Integer.parseInt(input) - 1;
             return (idx >= 0 && idx < cats.length) ? cats[idx] : current;
@@ -620,7 +695,7 @@ public class ConsoleUI {
         for (int i = 0; i < methods.length; i++)
             System.out.println("    [" + (i + 1) + "] " + methods[i].getDisplayName());
         String input = readLine("  Opção");
-        if (input.isBlank()) return current;
+        if (input.trim().isEmpty()) return current;
         try {
             int idx = Integer.parseInt(input) - 1;
             return (idx >= 0 && idx < methods.length) ? methods[idx] : current;
@@ -646,7 +721,7 @@ public class ConsoleUI {
     private LocalDate readDate(String prompt) {
         System.out.print("  " + CYAN + prompt + ": " + RESET);
         String input = scanner.nextLine().trim();
-        if (input.isBlank()) return LocalDate.now();
+        if (input.trim().isEmpty()) return LocalDate.now();
         try { return LocalDate.parse(input, DateTimeFormatter.ofPattern("dd/MM/yyyy")); }
         catch (DateTimeParseException e) { return LocalDate.now(); }
     }

@@ -7,6 +7,7 @@ import com.expensemanager.util.CurrencyFormatter;
 import com.expensemanager.util.DataSerializer;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -24,10 +25,18 @@ public class ReportGenerator {
         }
     }
 
+    private static String repeat(String str, int count) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            sb.append(str);
+        }
+        return sb.toString();
+    }
+
     public String generateMonthlyTextReport(ExpenseService.MonthlySummary summary) {
         StringBuilder sb = new StringBuilder();
-        String sep = "═".repeat(60);
-        String sep2 = "─".repeat(60);
+        String sep = repeat("═", 60);
+        String sep2 = repeat("─", 60);
 
         sb.append("\n").append(sep).append("\n");
         sb.append(center("📊 RELATÓRIO MENSAL DE DESPESAS", 60)).append("\n");
@@ -102,7 +111,7 @@ public class ReportGenerator {
                 summary.getYearMonth().getYear(),
                 summary.getYearMonth().getMonthValue());
         Path filePath = Paths.get(REPORTS_DIR, fileName);
-        Files.writeString(filePath, content);
+        Files.write(filePath, content.getBytes(StandardCharsets.UTF_8));
         return filePath.toString();
     }
 
@@ -127,14 +136,14 @@ public class ReportGenerator {
         String fileName = String.format("despesas_%d_%02d.csv",
                 yearMonth.getYear(), yearMonth.getMonthValue());
         Path filePath = Paths.get(REPORTS_DIR, fileName);
-        Files.writeString(filePath, content);
+        Files.write(filePath, content.getBytes(StandardCharsets.UTF_8));
         return filePath.toString();
     }
 
     private String center(String text, int width) {
         if (text.length() >= width) return text;
         int padding = (width - text.length()) / 2;
-        return " ".repeat(padding) + text;
+        return repeat(" ", padding) + text;
     }
 
     private String truncate(String text, int max) {

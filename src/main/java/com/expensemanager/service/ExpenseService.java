@@ -26,7 +26,7 @@ public class ExpenseService {
 
     public Expense addExpense(String description, double amount, Expense.Category category,
                               Expense.PaymentMethod paymentMethod, LocalDate date, String notes) {
-        if (description == null || description.isBlank()) throw new IllegalArgumentException("Descrição é obrigatória.");
+        if (description == null || description.trim().isEmpty()) throw new IllegalArgumentException("Descrição é obrigatória.");
         if (amount <= 0) throw new IllegalArgumentException("Valor deve ser maior que zero.");
         if (category == null) throw new IllegalArgumentException("Categoria é obrigatória.");
 
@@ -43,7 +43,7 @@ public class ExpenseService {
         Expense expense = expenseRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Despesa não encontrada: " + id));
 
-        if (description != null && !description.isBlank()) expense.setDescription(description);
+        if (description != null && !description.trim().isEmpty()) expense.setDescription(description);
         if (amount > 0) expense.setAmount(amount);
         if (category != null) expense.setCategory(category);
         if (paymentMethod != null) expense.setPaymentMethod(paymentMethod);
@@ -83,7 +83,7 @@ public class ExpenseService {
     // ==================== INCOME OPERATIONS ====================
 
     public Income addIncome(String description, double amount, Income.IncomeCategory category, LocalDate date, String notes) {
-        if (description == null || description.isBlank()) throw new IllegalArgumentException("Descrição é obrigatória.");
+        if (description == null || description.trim().isEmpty()) throw new IllegalArgumentException("Descrição é obrigatória.");
         if (amount <= 0) throw new IllegalArgumentException("Valor deve ser maior que zero.");
 
         Income income = new Income(description, amount, category);
